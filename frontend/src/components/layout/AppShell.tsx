@@ -184,7 +184,8 @@ export const AppShell: React.FC = () => {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Primary Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-brand-border bg-brand-surface/95 backdrop-blur-md px-1 py-1.5 flex justify-around"
+        style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom))" }}
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-brand-border bg-brand-surface/95 backdrop-blur-md px-1 pt-1.5 flex justify-around"
       >
         {PRIMARY_NAV.map((item) => {
           const Icon = item.icon;
