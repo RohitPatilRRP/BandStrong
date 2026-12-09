@@ -14,8 +14,10 @@ import {
   RefreshCw,
   Sun,
   Moon,
+  LogOut,
 } from "lucide-react";
 import { clsx } from "clsx";
+import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { getPendingSyncOperations, removeSyncOperations } from "@/lib/offlineDb";
 import { apiRequest } from "@/lib/api";
@@ -35,6 +37,7 @@ const SECONDARY_NAV = [
 ];
 
 export const AppShell: React.FC = () => {
+  const { logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [isOnline, setIsOnline] = useState<boolean>(() => navigator.onLine);
   const [pendingCount, setPendingCount] = useState<number>(0);
@@ -131,6 +134,16 @@ export const AppShell: React.FC = () => {
             </span>
             <span className="text-[10px] text-zinc-500">Switch</span>
           </button>
+          <button
+            type="button"
+            onClick={logout}
+            className="w-full flex items-center justify-between rounded-xl border border-brand-border bg-brand-card px-3 py-2 text-xs font-medium text-rose-400 hover:border-rose-500/40"
+          >
+            <span className="flex items-center gap-2">
+              <LogOut className="h-3.5 w-3.5" />
+              Logout
+            </span>
+          </button>
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span className="flex items-center gap-1.5">
               {isOnline ? (
@@ -159,6 +172,34 @@ export const AppShell: React.FC = () => {
 
       {/* Main Content */}
       <div className="flex-1 lg:pl-64 flex flex-col min-h-screen">
+        {/* Mobile Top Bar */}
+        <header className="lg:hidden flex items-center justify-between px-4 py-2.5 border-b border-brand-border bg-brand-surface/95 backdrop-blur-md sticky top-0 z-30">
+          <div className="flex items-center gap-2">
+            <div className="h-7 w-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold text-xs">
+              B
+            </div>
+            <span className="font-bold text-sm tracking-tight text-zinc-100">BANDSTRONG</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className="p-2 rounded-lg border border-brand-border bg-brand-card text-zinc-300"
+            >
+              {theme === "dark" ? <Moon className="h-4 w-4 text-emerald-400" /> : <Sun className="h-4 w-4 text-amber-400" />}
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              aria-label="Logout"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-brand-border bg-brand-card text-xs font-medium text-rose-400"
+            >
+              <LogOut className="h-3.5 w-3.5" /> Logout
+            </button>
+          </div>
+        </header>
+
         {/* Mobile Top Status Bar */}
         {(!isOnline || pendingCount > 0) && (
           <div className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2 text-xs text-amber-300 flex items-center justify-between">
