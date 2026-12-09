@@ -1,18 +1,21 @@
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import List
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+_IS_VERCEL = bool(os.getenv("VERCEL"))
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     APP_NAME: str = "BANDSTRONG"
-    ENVIRONMENT: str = "development"
-    DEBUG: bool = True
+    ENVIRONMENT: str = "production" if _IS_VERCEL else "development"
+    DEBUG: bool = not _IS_VERCEL
 
-    DATABASE_URL: str = "sqlite:///./bandstrong.db"
+    DATABASE_URL: str = "sqlite:////tmp/bandstrong.db" if _IS_VERCEL else "sqlite:///./bandstrong.db"
 
     JWT_SECRET_KEY: str = "bandstrong-dev-secret-key-change-in-production-min-32-chars"
     JWT_ALGORITHM: str = "HS256"
@@ -21,7 +24,7 @@ class Settings(BaseSettings):
 
     CORS_ORIGINS: List[str] = ["http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173"]
     RATE_LIMIT_REQUESTS_PER_MINUTE: int = 120
-    UPLOAD_DIR: str = "./uploads"
+    UPLOAD_DIR: str = "/tmp/uploads" if _IS_VERCEL else "./uploads"
 
     @property
     def upload_path(self) -> Path:

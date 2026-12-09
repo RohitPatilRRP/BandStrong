@@ -1,5 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { clsx } from "clsx";
+import { useTheme } from "@/context/ThemeContext";
+
+const FRONT_MUSCLES = new Set(["chest", "biceps", "core", "quadriceps"]);
+const BACK_MUSCLES = new Set(["back", "triceps", "glutes", "hamstrings", "calves"]);
 
 interface AnatomicalMuscleMapProps {
   selectedSlug: string | null;
@@ -12,18 +16,29 @@ export const AnatomicalMuscleMap: React.FC<AnatomicalMuscleMapProps> = ({
   onSelectMuscle,
   highlightedSecondary = [],
 }) => {
+  const { theme } = useTheme();
   const [view, setView] = useState<"front" | "back">("front");
+  const isLight = theme === "light";
+
+  useEffect(() => {
+    if (!selectedSlug) return;
+    if (FRONT_MUSCLES.has(selectedSlug)) {
+      setView("front");
+    } else if (BACK_MUSCLES.has(selectedSlug)) {
+      setView("back");
+    }
+  }, [selectedSlug]);
 
   const getFill = (slug: string) => {
-    if (selectedSlug === slug) return "#10B981";
-    if (highlightedSecondary.includes(slug)) return "#F59E0B";
-    return "#27272A";
+    if (selectedSlug === slug) return isLight ? "#0075de" : "#10B981";
+    if (highlightedSecondary.includes(slug)) return isLight ? "#dd5b00" : "#F59E0B";
+    return isLight ? "#e6e6e6" : "#27272A";
   };
 
   const getStroke = (slug: string) => {
-    if (selectedSlug === slug) return "#34D399";
-    if (highlightedSecondary.includes(slug)) return "#FBBF24";
-    return "#3F3F46";
+    if (selectedSlug === slug) return isLight ? "#005bab" : "#34D399";
+    if (highlightedSecondary.includes(slug)) return isLight ? "#793400" : "#FBBF24";
+    return isLight ? "#a39e98" : "#3F3F46";
   };
 
   const muscleProps = (slug: string, label: string) => ({

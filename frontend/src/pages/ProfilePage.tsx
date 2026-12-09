@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, CheckSquare, Download, LogOut, Ruler, Save, Trash2 } from "lucide-react";
+import { BookOpen, CheckSquare, Download, LogOut, Moon, Ruler, Save, Sun, Trash2 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 import { Button, Card } from "@/components/ui/Primitives";
 import type { UserProfile, UserSettings } from "@/types/api";
 
@@ -19,6 +20,7 @@ const EQUIPMENT_OPTIONS = [
 export const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const queryClient = useQueryClient();
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
@@ -120,9 +122,15 @@ export const ProfilePage: React.FC = () => {
           <h1 className="text-xl sm:text-2xl font-bold text-zinc-100">Profile & Settings</h1>
           <p className="text-xs text-zinc-400">{user?.full_name} · {user?.email}</p>
         </div>
-        <Button variant="secondary" size="sm" onClick={logout}>
-          <LogOut className="h-4 w-4" /> Sign Out
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={toggleTheme} aria-label="Toggle theme">
+            {theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-emerald-400" />}
+            {theme === "dark" ? "Light" : "Dark"}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={logout}>
+            <LogOut className="h-4 w-4" /> Sign Out
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-3 gap-2">

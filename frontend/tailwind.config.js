@@ -6,10 +6,10 @@ export default {
     extend: {
       colors: {
         brand: {
-          bg: "#09090B",
-          surface: "#111114",
-          card: "#18181B",
-          border: "#27272A",
+          bg: "var(--bs-bg)",
+          surface: "var(--bs-surface)",
+          card: "var(--bs-card)",
+          border: "var(--bs-border)",
           emerald: "#10B981",
           amber: "#F59E0B",
           cyan: "#06B6D4",

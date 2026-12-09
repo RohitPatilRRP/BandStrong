@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calculator, Check, Copy, Pause, Play, Plus, RotateCcw, Sparkles, TrendingUp, X } from "lucide-react";
+import { Calculator, Check, Copy, Pause, Play, Plus, RotateCcw, Sparkles, Trash2, TrendingUp, X } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { Badge, Button, Card, EmptyState } from "@/components/ui/Primitives";
 import type { ProgrammeAssignment, TrainingProgramme, Workout } from "@/types/api";
@@ -33,6 +33,33 @@ export const WorkoutsPage: React.FC = () => {
     queryFn: () => apiRequest<Workout[]>("/workouts"),
   });
 
+  const { data: sampleWorkouts = [] } = useQuery({
+    queryKey: ["sample-workouts"],
+    queryFn: () =>
+      apiRequest<
+        Array<{
+          slug: string;
+          name: string;
+          category: string;
+          description: string;
+          estimated_duration_minutes: number;
+          exercises: Array<{
+            exercise_id: string;
+            exercise_name: string;
+            sets: number;
+            target_reps: string;
+            rest_seconds: number;
+            band_resistance?: string;
+          }>;
+        }>
+      >("/workouts/samples"),
+  });
+
+  const cloneSample = useMutation({
+    mutationFn: (slug: string) => apiRequest<Workout>(`/workouts/samples/${slug}/clone`, { method: "POST" }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["workouts"] }),
+  });
+
   const { data: programmes = [] } = useQuery({
     queryKey: ["programmes"],
     queryFn: () => apiRequest<TrainingProgramme[]>("/programs"),
@@ -60,6 +87,11 @@ export const WorkoutsPage: React.FC = () => {
 
   const duplicateWorkout = useMutation({
     mutationFn: (id: string) => apiRequest(`/workouts/${id}/duplicate`, { method: "POST" }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["workouts"] }),
+  });
+
+  const deleteWorkout = useMutation({
+    mutationFn: (id: string) => apiRequest(`/workouts/${id}`, { method: "DELETE" }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["workouts"] }),
   });
 
@@ -248,6 +280,20 @@ export const WorkoutsPage: React.FC = () => {
                       <Button size="sm" variant="ghost" onClick={() => duplicateWorkout.mutate(w.id)} title="Duplicate">
                         <Copy className="h-3.5 w-3.5" />
                       </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          if (window.confirm(`Remove "${w.name}" from My Workouts?`)) {
+                            deleteWorkout.mutate(w.id);
+                          }
+                        }}
+                        title="Remove workout"
+                        aria-label={`Remove ${w.name}`}
+                        className="text-zinc-400 hover:text-rose-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
                       <Button size="sm" variant="secondary" onClick={() => navigate(`/workouts/${w.id}/edit`)}>
                         Edit
                       </Button>
@@ -260,6 +306,62 @@ export const WorkoutsPage: React.FC = () => {
               ))}
             </div>
           )}
+
+          {/* Popular Sample Workouts */}
+          <div className="space-y-3 pt-2">
+            <div>
+              <h2 className="text-base font-bold text-zinc-100">Popular Sample Workouts</h2>
+              <p className="text-xs text-zinc-400">Ready-to-start routines — launch immediately or save to customize</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {sampleWorkouts.map((s) => (
+                <Card key={s.slug} className="flex flex-col justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge tone="cyan">{s.category}</Badge>
+                      <span className="text-[11px] text-zinc-400">
+                        {s.exercises.length} exercises · ~{s.estimated_duration_minutes} min
+                      </span>
+                    </div>
+                    <h3 className="font-semibold text-zinc-100">{s.name}</h3>
+                    <p className="text-xs text-zinc-400">{s.description}</p>
+                  </div>
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800/80">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => cloneSample.mutate(s.slug)}
+                      disabled={cloneSample.isPending}
+                    >
+                      <Copy className="h-3.5 w-3.5" /> Save to My Workouts
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={async () => {
+                        const sess = await apiRequest<{ id: string }>("/sessions/start", {
+                          method: "POST",
+                          body: JSON.stringify({
+                            workout_name: s.name,
+                            planned_exercises: s.exercises.map((e) => ({
+                              exercise_id: e.exercise_id,
+                              exercise_name: e.exercise_name,
+                              sets: e.sets,
+                              target_reps: e.target_reps,
+                              rest_seconds: e.rest_seconds,
+                              band_resistance: e.band_resistance,
+                            })),
+                          }),
+                        });
+                        navigate(`/session/${sess.id}`);
+                      }}
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" /> Start
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 

@@ -12,8 +12,11 @@ import {
   Wifi,
   WifiOff,
   RefreshCw,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { clsx } from "clsx";
+import { useTheme } from "@/context/ThemeContext";
 import { getPendingSyncOperations, removeSyncOperations } from "@/lib/offlineDb";
 import { apiRequest } from "@/lib/api";
 
@@ -32,6 +35,7 @@ const SECONDARY_NAV = [
 ];
 
 export const AppShell: React.FC = () => {
+  const { theme, toggleTheme } = useTheme();
   const [isOnline, setIsOnline] = useState<boolean>(() => navigator.onLine);
   const [pendingCount, setPendingCount] = useState<number>(0);
   const [syncing, setSyncing] = useState<boolean>(false);
@@ -115,28 +119,41 @@ export const AppShell: React.FC = () => {
           })}
         </nav>
 
-        <div className="pt-4 border-t border-brand-border flex items-center justify-between text-xs text-zinc-400 px-2">
-          <span className="flex items-center gap-1.5">
-            {isOnline ? (
-              <>
-                <Wifi className="h-3.5 w-3.5 text-emerald-400" /> Online
-              </>
-            ) : (
-              <>
-                <WifiOff className="h-3.5 w-3.5 text-amber-400" /> Offline mode
-              </>
+        <div className="pt-4 border-t border-brand-border space-y-2.5 px-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="w-full flex items-center justify-between rounded-xl border border-brand-border bg-brand-card px-3 py-2 text-xs font-medium text-zinc-300 hover:border-zinc-700"
+          >
+            <span className="flex items-center gap-2">
+              {theme === "dark" ? <Moon className="h-3.5 w-3.5 text-emerald-400" /> : <Sun className="h-3.5 w-3.5 text-amber-400" />}
+              {theme === "dark" ? "Dark Mode" : "Light Mode"}
+            </span>
+            <span className="text-[10px] text-zinc-500">Switch</span>
+          </button>
+          <div className="flex items-center justify-between text-xs text-zinc-400">
+            <span className="flex items-center gap-1.5">
+              {isOnline ? (
+                <>
+                  <Wifi className="h-3.5 w-3.5 text-emerald-400" /> Online
+                </>
+              ) : (
+                <>
+                  <WifiOff className="h-3.5 w-3.5 text-amber-400" /> Offline mode
+                </>
+              )}
+            </span>
+            {pendingCount > 0 && (
+              <button
+                onClick={syncNow}
+                className="flex items-center gap-1 text-amber-400 hover:text-amber-300"
+                title="Sync pending offline changes"
+              >
+                <RefreshCw className={clsx("h-3 w-3", syncing && "animate-spin")} />
+                {pendingCount} queued
+              </button>
             )}
-          </span>
-          {pendingCount > 0 && (
-            <button
-              onClick={syncNow}
-              className="flex items-center gap-1 text-amber-400 hover:text-amber-300"
-              title="Sync pending offline changes"
-            >
-              <RefreshCw className={clsx("h-3 w-3", syncing && "animate-spin")} />
-              {pendingCount} queued
-            </button>
-          )}
+          </div>
         </div>
       </aside>
 

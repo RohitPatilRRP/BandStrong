@@ -23,6 +23,18 @@ describe("BANDSTRONG UI Components", () => {
     expect(onSelect).toHaveBeenCalledWith("glutes");
   });
 
+  it("auto-switches anatomy view when selectedSlug changes from capsules", () => {
+    const onSelect = vi.fn();
+    const { rerender } = render(<AnatomicalMuscleMap selectedSlug={null} onSelectMuscle={onSelect} />);
+    expect(screen.getByLabelText("Front anatomical muscle map")).toBeInTheDocument();
+
+    rerender(<AnatomicalMuscleMap selectedSlug="back" onSelectMuscle={onSelect} />);
+    expect(screen.getByLabelText("Back anatomical muscle map")).toBeInTheDocument();
+
+    rerender(<AnatomicalMuscleMap selectedSlug="chest" onSelectMuscle={onSelect} />);
+    expect(screen.getByLabelText("Front anatomical muscle map")).toBeInTheDocument();
+  });
+
   it("renders animated exercise illustration with interactive controls", () => {
     render(<ExerciseIllustration illustrationKey="chest-press" exerciseSlug="band-chest-press" interactive />);
     expect(screen.getByRole("img", { name: "Exercise illustration: chest-press" })).toBeInTheDocument();

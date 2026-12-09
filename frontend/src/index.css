@@ -2,32 +2,101 @@
 @tailwind components;
 @tailwind utilities;
 
+:root,
+html.dark {
+  --bs-bg: #09090b;
+  --bs-surface: #111114;
+  --bs-card: #18181b;
+  --bs-border: #27272a;
+}
+
+/* Light Mode — DESIGN.md (Warm Paper #f6f5f4, Crisp White #ffffff, Hairline #e6e6e6, Notion Blue #0075de) */
+html.light {
+  --bs-bg: #f6f5f4;
+  --bs-surface: #ffffff;
+  --bs-card: #ffffff;
+  --bs-border: #e6e6e6;
+}
+
 @layer base {
   html,
   body {
-    background-color: #09090b;
+    background-color: var(--bs-bg);
     color: #f4f4f5;
     font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
+
+  html.light body {
+    color: #000000;
+  }
 }
+
+/* Light Mode surface, ink & accent overrides matching DESIGN.md */
+html.light .bg-brand-bg { background-color: #f6f5f4 !important; }
+html.light .bg-brand-surface,
+html.light .bg-brand-surface\/95 { background-color: #ffffff !important; }
+html.light .bg-brand-card {
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+html.light .border-brand-border { border-color: #e6e6e6 !important; }
+
+html.light .bg-zinc-900,
+html.light .bg-zinc-900\/80,
+html.light .bg-zinc-900\/90 { background-color: #f6f5f4 !important; }
+html.light .bg-zinc-950 { background-color: #f6f5f4 !important; }
+html.light .bg-zinc-800 { background-color: #efeeec !important; }
+
+html.light .border-zinc-800,
+html.light .border-zinc-800\/80,
+html.light .border-zinc-700 { border-color: #e6e6e6 !important; }
+
+html.light .text-zinc-100 { color: #000000 !important; }
+html.light .text-zinc-200 { color: #31302e !important; }
+html.light .text-zinc-300 { color: #31302e !important; }
+html.light .text-zinc-400 { color: #615d59 !important; }
+html.light .text-zinc-500 { color: #615d59 !important; }
+
+/* Primary CTA & Active Indicator -> Notion Blue (#0075de / #005bab) */
+html.light .bg-emerald-500 { background-color: #0075de !important; color: #ffffff !important; }
+html.light .hover\:bg-emerald-400:hover { background-color: #005bab !important; }
+html.light .text-emerald-400,
+html.light .text-emerald-300 { color: #0075de !important; }
+html.light .bg-emerald-500\/15 { background-color: rgba(0, 117, 222, 0.1) !important; }
+html.light .border-emerald-500\/30,
+html.light .border-emerald-500\/20,
+html.light .border-emerald-500\/40 { border-color: rgba(0, 117, 222, 0.28) !important; }
+html.light .from-emerald-950\/50 { --tw-gradient-from: rgba(0, 117, 222, 0.08) !important; }
+html.light .bg-emerald-950\/20 { background-color: rgba(0, 117, 222, 0.06) !important; }
+
+/* Sticker Palette accents for Amber & Cyan */
+html.light .text-amber-400,
+html.light .text-amber-300 { color: #dd5b00 !important; }
+html.light .bg-amber-400 { background-color: #dd5b00 !important; }
+html.light .bg-amber-500\/15,
+html.light .bg-amber-500\/10 { background-color: rgba(221, 91, 0, 0.1) !important; }
+html.light .text-cyan-400,
+html.light .text-cyan-200 { color: #2a9d99 !important; }
+html.light .bg-cyan-500\/15,
+html.light .bg-cyan-500\/10 { background-color: rgba(42, 157, 153, 0.1) !important; }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom scrollbar for dark theme */
+/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #09090b;
+  background: var(--bs-bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: var(--bs-border);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: #52525b;
 }

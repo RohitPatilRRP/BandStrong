@@ -145,6 +145,23 @@ def test_workout_builder_session_execution_and_progression(client: TestClient):
     assert acc.json()["status"] == "accepted"
 
 
+def test_sample_workouts_and_clone(client: TestClient):
+    auth = register_and_login(client, email="sample@example.com")
+    headers = auth["headers"]
+
+    samples = client.get("/api/v1/workouts/samples").json()
+    assert len(samples) == 8
+    slugs = {s["slug"] for s in samples}
+    assert "full-body-band-starter" in slugs
+    assert "upper-body-strength-mass" in slugs
+    assert "lower-body-glutes-builder" in slugs
+
+    cloned = client.post("/api/v1/workouts/samples/full-body-band-starter/clone", headers=headers)
+    assert cloned.status_code == 201
+    assert cloned.json()["name"] == "Full Body Band Starter"
+    assert len(cloned.json()["exercises"]) == 5
+
+
 def test_resistance_band_calculator(client: TestClient):
     auth = register_and_login(client, email="band@example.com")
     headers = auth["headers"]

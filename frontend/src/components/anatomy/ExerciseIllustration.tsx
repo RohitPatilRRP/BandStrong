@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
+import { useTheme } from "@/context/ThemeContext";
 import { getAnimationSpec, interpolatePose, type Point } from "./exerciseAnimations";
 
 interface ExerciseIllustrationProps {
@@ -19,6 +20,8 @@ export const ExerciseIllustration: React.FC<ExerciseIllustrationProps> = ({
   className = "w-full h-44",
   interactive = false,
 }) => {
+  const { theme } = useTheme();
+  const isLight = theme === "light";
   const spec = getAnimationSpec(illustrationKey, exerciseSlug);
   const [progress, setProgress] = useState(0.5);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -311,17 +314,17 @@ export const ExerciseIllustration: React.FC<ExerciseIllustrationProps> = ({
           role="img"
           aria-label={`Exercise illustration: ${illustrationKey}`}
         >
-          <rect width="240" height="175" rx="10" fill="#09090B" />
+          <rect width="240" height="175" rx="10" fill={isLight ? "#f6f5f4" : "#09090B"} />
           {/* Floor / Prop */}
-          <line x1="16" y1="160" x2="224" y2="160" stroke="#27272A" strokeWidth="2" />
+          <line x1="16" y1="160" x2="224" y2="160" stroke={isLight ? "#e6e6e6" : "#27272A"} strokeWidth="2" />
           {spec.prop === "chair" && (
-            <path d="M68 118 L104 118 L104 160 M72 118 L72 160" stroke="#3F3F46" strokeWidth="3" fill="none" />
+            <path d="M68 118 L104 118 L104 160 M72 118 L72 160" stroke={isLight ? "#a39e98" : "#3F3F46"} strokeWidth="3" fill="none" />
           )}
           {spec.prop === "bench" && (
-            <rect x="44" y="122" width="44" height="38" rx="3" fill="#18181B" stroke="#3F3F46" strokeWidth="2" />
+            <rect x="44" y="122" width="44" height="38" rx="3" fill={isLight ? "#ffffff" : "#18181B"} stroke={isLight ? "#a39e98" : "#3F3F46"} strokeWidth="2" />
           )}
           {spec.prop === "step" && (
-            <rect x="108" y="152" width="32" height="8" rx="2" fill="#27272A" stroke="#3F3F46" strokeWidth="1" />
+            <rect x="108" y="152" width="32" height="8" rx="2" fill={isLight ? "#e6e6e6" : "#27272A"} stroke={isLight ? "#a39e98" : "#3F3F46"} strokeWidth="1" />
           )}
 
           {/* Target Muscle Glow */}
@@ -330,10 +333,10 @@ export const ExerciseIllustration: React.FC<ExerciseIllustrationProps> = ({
           {/* Back / Far Limbs (in side view) */}
           {spec.view === "side" && (
             <g opacity={0.55}>
-              {renderLimb(pose.hip, pose.kneeR, 9, "#71717A")}
-              {renderLimb(pose.kneeR, pose.footR, 7.5, "#71717A")}
-              {renderLimb(pose.shoulderR, pose.elbowR, 7.5, "#71717A")}
-              {renderLimb(pose.elbowR, pose.handR, 6.5, "#71717A")}
+              {renderLimb(pose.hip, pose.kneeR, 9, isLight ? "#a39e98" : "#71717A")}
+              {renderLimb(pose.kneeR, pose.footR, 7.5, isLight ? "#a39e98" : "#71717A")}
+              {renderLimb(pose.shoulderR, pose.elbowR, 7.5, isLight ? "#a39e98" : "#71717A")}
+              {renderLimb(pose.elbowR, pose.handR, 6.5, isLight ? "#a39e98" : "#71717A")}
             </g>
           )}
 
@@ -344,22 +347,22 @@ export const ExerciseIllustration: React.FC<ExerciseIllustrationProps> = ({
           {spec.view === "front" ? (
             <polygon
               points={`${pose.shoulderL.x},${pose.shoulderL.y} ${pose.shoulderR.x},${pose.shoulderR.y} ${pose.hip.x + 11},${pose.hip.y} ${pose.hip.x - 11},${pose.hip.y}`}
-              fill="#D4D4D8"
-              stroke="#E4E4E7"
+              fill={isLight ? "#31302e" : "#D4D4D8"}
+              stroke={isLight ? "#31302e" : "#E4E4E7"}
               strokeWidth="3"
               strokeLinejoin="round"
             />
           ) : (
-            renderLimb(shoulderCenter, pose.hip, 13, "#E4E4E7")
+            renderLimb(shoulderCenter, pose.hip, 13, isLight ? "#31302e" : "#E4E4E7")
           )}
 
           {/* Legs */}
-          {renderLimb(pose.hip, pose.kneeL, 10, "#A1A1AA")}
-          {renderLimb(pose.kneeL, pose.footL, 8, "#A1A1AA")}
+          {renderLimb(pose.hip, pose.kneeL, 10, isLight ? "#615d59" : "#A1A1AA")}
+          {renderLimb(pose.kneeL, pose.footL, 8, isLight ? "#615d59" : "#A1A1AA")}
           {spec.view === "front" && (
             <>
-              {renderLimb(pose.hip, pose.kneeR, 10, "#A1A1AA")}
-              {renderLimb(pose.kneeR, pose.footR, 8, "#A1A1AA")}
+              {renderLimb(pose.hip, pose.kneeR, 10, isLight ? "#615d59" : "#A1A1AA")}
+              {renderLimb(pose.kneeR, pose.footR, 8, isLight ? "#615d59" : "#A1A1AA")}
             </>
           )}
 

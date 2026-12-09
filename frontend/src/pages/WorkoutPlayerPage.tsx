@@ -61,6 +61,10 @@ export const WorkoutPlayerPage: React.FC = () => {
   const [voiceRate, setVoiceRate] = useState(1.0);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const spokenRef = useRef<string>("");
+  const lastCueRef = useRef<string>("");
+  const interruptedCueRef = useRef<string | null>(null);
+  const isSpeakingRef = useRef<boolean>(false);
+  const prevPausedRef = useRef<boolean>(false);
 
   const { data: session } = useQuery({
     queryKey: ["session", sessionId],
@@ -83,17 +87,86 @@ export const WorkoutPlayerPage: React.FC = () => {
   const activePlanned = planned[exIndex];
   const exerciseDetail = allExercises.find((e) => e.id === activePlanned?.exercise_id);
 
+  const stopSpeech = () => {
+    isSpeakingRef.current = false;
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore speech synthesis errors
+      }
+    }
+  };
+
   const speak = (text: string) => {
+    lastCueRef.current = text;
+    if (isPaused) {
+      interruptedCueRef.current = text;
+      return;
+    }
     if (!voiceEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       utter.rate = voiceRate;
+      isSpeakingRef.current = true;
+      utter.onend = () => {
+        isSpeakingRef.current = false;
+      };
+      utter.onerror = () => {
+        isSpeakingRef.current = false;
+      };
       window.speechSynthesis.speak(utter);
     } catch {
-      // ignore speech synthesis errors
+      isSpeakingRef.current = false;
     }
   };
+
+  // Stop audio immediately on pause or mute; restart interrupted cue on unpause
+  useEffect(() => {
+    const wasPaused = prevPausedRef.current;
+    prevPausedRef.current = isPaused;
+
+    if (isPaused) {
+      const activeSpeaking =
+        isSpeakingRef.current ||
+        (typeof window !== "undefined" && "speechSynthesis" in window && window.speechSynthesis.speaking);
+      if (activeSpeaking && lastCueRef.current) {
+        interruptedCueRef.current = lastCueRef.current;
+      }
+      stopSpeech();
+      return;
+    }
+
+    if (!voiceEnabled) {
+      stopSpeech();
+      return;
+    }
+
+    if (wasPaused && interruptedCueRef.current) {
+      const cueToResume = interruptedCueRef.current;
+      interruptedCueRef.current = null;
+      speak(cueToResume);
+    }
+  }, [isPaused, voiceEnabled]);
+
+  useEffect(() => {
+    const handleStop = () => stopSpeech();
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        stopSpeech();
+      }
+    };
+    window.addEventListener("beforeunload", handleStop);
+    window.addEventListener("pagehide", handleStop);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("beforeunload", handleStop);
+      window.removeEventListener("pagehide", handleStop);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      stopSpeech();
+    };
+  }, []);
 
   // Restore local state on refresh
   useEffect(() => {
@@ -205,6 +278,7 @@ export const WorkoutPlayerPage: React.FC = () => {
   };
 
   const finishWorkout = async () => {
+    stopSpeech();
     if (!sessionId) return;
     try {
       await apiRequest(`/sessions/${sessionId}/complete`, {
@@ -222,6 +296,7 @@ export const WorkoutPlayerPage: React.FC = () => {
   };
 
   const cancelWorkout = async () => {
+    stopSpeech();
     if (sessionId) {
       try {
         await apiRequest(`/sessions/${sessionId}/cancel`, { method: "POST" });
