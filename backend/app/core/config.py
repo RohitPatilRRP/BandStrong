@@ -3,20 +3,29 @@ from functools import lru_cache
 from pathlib import Path
 from typing import List
 
+from dotenv import load_dotenv
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+_ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
+load_dotenv(_ROOT_DIR / ".env")
+load_dotenv(_ROOT_DIR / ".env.local", override=True)
+
 _IS_VERCEL = bool(os.getenv("VERCEL"))
+
+
+def normalize_postgres_url(raw: str) -> str:
+    if raw.startswith("postgres://"):
+        return raw.replace("postgres://", "postgresql+psycopg://", 1)
+    if raw.startswith("postgresql://") and "+psycopg" not in raw:
+        return raw.replace("postgresql://", "postgresql+psycopg://", 1)
+    return raw
 
 
 def _resolve_database_url() -> str:
     raw = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or ""
     if not raw:
         return "sqlite:////tmp/bandstrong.db" if _IS_VERCEL else "sqlite:///./bandstrong.db"
-    if raw.startswith("postgres://"):
-        return raw.replace("postgres://", "postgresql+psycopg://", 1)
-    if raw.startswith("postgresql://") and "+psycopg" not in raw:
-        return raw.replace("postgresql://", "postgresql+psycopg://", 1)
-    return raw
+    return normalize_postgres_url(raw)
 
 
 class Settings(BaseSettings):

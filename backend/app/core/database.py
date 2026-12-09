@@ -1,9 +1,11 @@
+import os
 import uuid
 from datetime import datetime, timezone
 from typing import Generator
 
 from sqlalchemy import DateTime, MetaData, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
 
@@ -31,13 +33,17 @@ def new_uuid() -> str:
 settings = get_settings()
 
 connect_args = {}
+engine_kwargs = {"pool_pre_ping": True}
 if settings.DATABASE_URL.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
+elif os.getenv("VERCEL"):
+    # Neon pooled (-pooler) handles connection pooling on serverless
+    engine_kwargs = {"poolclass": NullPool}
 
 engine = create_engine(
     settings.DATABASE_URL,
     connect_args=connect_args,
-    pool_pre_ping=True,
+    **engine_kwargs,
 )
 
 if settings.DATABASE_URL.startswith("sqlite"):

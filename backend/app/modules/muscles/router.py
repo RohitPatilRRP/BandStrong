@@ -13,13 +13,8 @@ router = APIRouter(prefix="/muscles", tags=["muscles"])
 
 
 def _build_group_summary(db: Session, group: MuscleGroup) -> MuscleGroupSummaryOut:
-    exercises = (
-        db.query(Exercise)
-        .join(ExerciseMuscle, Exercise.id == ExerciseMuscle.exercise_id)
-        .filter(ExerciseMuscle.muscle_group_id == group.id)
-        .distinct()
-        .all()
-    )
+    ex_subq = db.query(ExerciseMuscle.exercise_id).filter(ExerciseMuscle.muscle_group_id == group.id)
+    exercises = db.query(Exercise).filter(Exercise.id.in_(ex_subq)).all()
     equipment_set = sorted({eq for ex in exercises for eq in ex.equipment})
     diff_counts = dict(Counter(ex.difficulty for ex in exercises))
     return MuscleGroupSummaryOut(

@@ -27,7 +27,7 @@ class ProgressionRecommendation(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
-    exercise_id: Mapped[str] = mapped_column(String(36), ForeignKey("exercises.id", ondelete="CASCADE"), nullable=False)
+    exercise_id: Mapped[str] = mapped_column(String(80), ForeignKey("exercises.id", ondelete="CASCADE"), nullable=False)
     recommendation_type: Mapped[str] = mapped_column(String(40), nullable=False)  # increase_reps | increase_resistance | increase_sets | harder_variation | recovery
     suggested_change: Mapped[str] = mapped_column(String(200), nullable=False)
     reason: Mapped[str] = mapped_column(Text, nullable=False)

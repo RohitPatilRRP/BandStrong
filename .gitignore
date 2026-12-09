@@ -13,4 +13,8 @@ frontend/dist/
 
 # Environment & Uploads
 .env
+.env.local
+.neon
 uploads/
+.neon
+.env.local

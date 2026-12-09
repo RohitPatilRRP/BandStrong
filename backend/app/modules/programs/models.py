@@ -10,7 +10,7 @@ from app.core.database import Base, new_uuid, utc_now
 class TrainingProgramme(Base):
     __tablename__ = "training_programmes"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    id: Mapped[str] = mapped_column(String(80), primary_key=True, default=new_uuid)
     user_id: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
     )  # Null = built-in system programme
@@ -31,9 +31,9 @@ class TrainingProgramme(Base):
 class ProgrammeAssignment(Base):
     __tablename__ = "programme_assignments"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    id: Mapped[str] = mapped_column(String(80), primary_key=True, default=new_uuid)
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
-    programme_id: Mapped[str] = mapped_column(String(36), ForeignKey("training_programmes.id", ondelete="CASCADE"), nullable=False)
+    programme_id: Mapped[str] = mapped_column(String(80), ForeignKey("training_programmes.id", ondelete="CASCADE"), nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)  # active | paused | completed
     current_week: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     completed_workouts_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

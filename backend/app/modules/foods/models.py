@@ -10,7 +10,7 @@ from app.core.database import Base, new_uuid, utc_now
 class Food(Base):
     __tablename__ = "foods"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    id: Mapped[str] = mapped_column(String(80), primary_key=True, default=new_uuid)
     user_id: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
     )

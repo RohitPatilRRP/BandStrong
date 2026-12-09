@@ -31,7 +31,7 @@ class DailyNutritionLog(Base):
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     log_date: Mapped[date] = mapped_column(Date, index=True, nullable=False)
     meal_slot: Mapped[str] = mapped_column(String(30), nullable=False)  # breakfast | mid_morning_snack | lunch | evening_snack | dinner | before_bed
-    food_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("foods.id", ondelete="SET NULL"), nullable=True)
+    food_id: Mapped[Optional[str]] = mapped_column(String(80), ForeignKey("foods.id", ondelete="SET NULL"), nullable=True)
     food_name: Mapped[str] = mapped_column(String(140), nullable=False)
     servings: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
     calories: Mapped[float] = mapped_column(Float, nullable=False)

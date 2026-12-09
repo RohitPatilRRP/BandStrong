@@ -45,9 +45,8 @@ def list_exercises(
 
     if muscle_group:
         mg_id = muscle_group if muscle_group.startswith("mg-") else f"mg-{muscle_group}"
-        query = query.join(ExerciseMuscle, Exercise.id == ExerciseMuscle.exercise_id).filter(
-            ExerciseMuscle.muscle_group_id == mg_id
-        )
+        ex_subq = db.query(ExerciseMuscle.exercise_id).filter(ExerciseMuscle.muscle_group_id == mg_id)
+        query = query.filter(Exercise.id.in_(ex_subq))
 
     if difficulty:
         query = query.filter(Exercise.difficulty == difficulty)
@@ -59,7 +58,7 @@ def list_exercises(
         term = f"%{search.strip().lower()}%"
         query = query.filter(Exercise.name.ilike(term) | Exercise.starting_position.ilike(term))
 
-    exercises = query.distinct().order_by(Exercise.name.asc()).all()
+    exercises = query.order_by(Exercise.name.asc()).all()
 
     fav_ids: set[str] = set()
     if user_id:

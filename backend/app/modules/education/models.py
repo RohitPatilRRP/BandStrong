@@ -8,7 +8,7 @@ from app.core.database import Base
 class EducationArticle(Base):
     __tablename__ = "education_articles"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
     slug: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
     category: Mapped[str] = mapped_column(String(60), index=True, nullable=False)
     title: Mapped[str] = mapped_column(String(160), nullable=False)

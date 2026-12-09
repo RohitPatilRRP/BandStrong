@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import inspect
 
 from app.core.config import get_settings
 from app.core.database import Base, SessionLocal, engine
@@ -27,7 +28,8 @@ from app.modules.workouts.router import router as workouts_router
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    if engine.url.get_backend_name() == "sqlite" or not inspect(engine).has_table("users"):
+        Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         seed_all_reference_data(db)
     yield

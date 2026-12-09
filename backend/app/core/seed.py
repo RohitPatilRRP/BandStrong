@@ -19,14 +19,14 @@ def seed_muscles_and_exercises(db: Session) -> None:
         db.flush()
 
     if db.query(Exercise).count() == 0:
+        pending_activations = []
         for ex_data in EXERCISES_SEED:
             activations = ex_data["activations"]
             fields = {k: v for k, v in ex_data.items() if k != "activations"}
             ex = Exercise(**fields)
             db.add(ex)
-            db.flush()
             for act in activations:
-                db.add(
+                pending_activations.append(
                     ExerciseMuscle(
                         exercise_id=ex.id,
                         muscle_group_id=act["muscle_group_id"],
@@ -34,6 +34,8 @@ def seed_muscles_and_exercises(db: Session) -> None:
                         activation_level=act["activation_level"],
                     )
                 )
+        db.flush()
+        db.add_all(pending_activations)
         db.commit()
 
 

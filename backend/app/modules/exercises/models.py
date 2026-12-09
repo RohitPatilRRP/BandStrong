@@ -10,7 +10,7 @@ from app.core.database import Base, new_uuid, utc_now
 class Exercise(Base):
     __tablename__ = "exercises"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
     slug: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
     name: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
     category: Mapped[str] = mapped_column(String(40), nullable=False)  # compound | isolation | core | mobility
@@ -44,7 +44,7 @@ class ExerciseMuscle(Base):
     __table_args__ = (UniqueConstraint("exercise_id", "muscle_group_id", name="uq_exercise_muscle_group"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
-    exercise_id: Mapped[str] = mapped_column(String(36), ForeignKey("exercises.id", ondelete="CASCADE"), nullable=False)
+    exercise_id: Mapped[str] = mapped_column(String(80), ForeignKey("exercises.id", ondelete="CASCADE"), nullable=False)
     muscle_group_id: Mapped[str] = mapped_column(String(36), ForeignKey("muscle_groups.id", ondelete="CASCADE"), nullable=False)
     muscle_name: Mapped[str] = mapped_column(String(100), nullable=False)
     activation_level: Mapped[str] = mapped_column(String(20), nullable=False)  # primary | secondary | stabilising
@@ -58,5 +58,5 @@ class FavouriteExercise(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    exercise_id: Mapped[str] = mapped_column(String(36), ForeignKey("exercises.id", ondelete="CASCADE"), nullable=False)
+    exercise_id: Mapped[str] = mapped_column(String(80), ForeignKey("exercises.id", ondelete="CASCADE"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)

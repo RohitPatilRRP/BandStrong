@@ -33,7 +33,7 @@ class WorkoutExercise(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     workout_id: Mapped[str] = mapped_column(String(36), ForeignKey("workouts.id", ondelete="CASCADE"), nullable=False)
-    exercise_id: Mapped[str] = mapped_column(String(36), ForeignKey("exercises.id"), nullable=False)
+    exercise_id: Mapped[str] = mapped_column(String(80), ForeignKey("exercises.id"), nullable=False)
     order_index: Mapped[int] = mapped_column(Integer, nullable=False)
     sets: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
     target_reps: Mapped[str] = mapped_column(String(30), default="10-12", nullable=False)
@@ -74,7 +74,7 @@ class WorkoutSetLog(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     session_id: Mapped[str] = mapped_column(String(36), ForeignKey("workout_sessions.id", ondelete="CASCADE"), nullable=False)
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
-    exercise_id: Mapped[str] = mapped_column(String(36), ForeignKey("exercises.id"), nullable=False)
+    exercise_id: Mapped[str] = mapped_column(String(80), ForeignKey("exercises.id"), nullable=False)
     client_set_id: Mapped[str] = mapped_column(String(64), default=new_uuid, nullable=False)
     set_number: Mapped[int] = mapped_column(Integer, nullable=False)
     reps_completed: Mapped[int] = mapped_column(Integer, nullable=False)
