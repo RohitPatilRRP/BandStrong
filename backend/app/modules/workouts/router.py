@@ -8,7 +8,6 @@ from app.core.dependencies import get_current_user
 from app.modules.exercises.models import Exercise
 from app.modules.users.models import User
 from app.modules.workouts.models import Workout, WorkoutExercise, WorkoutSession, WorkoutSetLog
-from app.modules.workouts.seed_data import SAMPLE_WORKOUTS
 from app.modules.workouts.schemas import (
     CompleteSessionRequest,
     LogSetRequest,
@@ -33,19 +32,37 @@ def _estimate_duration_minutes(exercises: List[WorkoutExercise] | list) -> int:
 
 @router.get("/workouts/samples")
 def list_sample_workouts(db: Session = Depends(get_db)) -> List[dict]:
+    samples = (
+        db.query(Workout)
+        .options(joinedload(Workout.exercises))
+        .filter(Workout.is_sample.is_(True))
+        .order_by(Workout.name.asc())
+        .all()
+    )
     ex_map = {e.id: e.name for e in db.query(Exercise).all()}
-    enriched = []
-    for s in SAMPLE_WORKOUTS:
-        enriched.append(
-            {
-                **s,
-                "exercises": [
-                    {**item, "exercise_name": ex_map.get(item["exercise_id"], item["exercise_id"])}
-                    for item in s["exercises"]
-                ],
-            }
-        )
-    return enriched
+    return [
+        {
+            "id": s.id,
+            "slug": s.slug,
+            "name": s.name,
+            "category": s.category or "General",
+            "description": s.description or "",
+            "estimated_duration_minutes": s.estimated_duration_minutes,
+            "exercises": [
+                {
+                    "exercise_id": item.exercise_id,
+                    "exercise_name": ex_map.get(item.exercise_id, item.exercise_id),
+                    "sets": item.sets,
+                    "target_reps": item.target_reps,
+                    "rest_seconds": item.rest_seconds,
+                    "tempo": item.tempo,
+                    "band_resistance": item.band_resistance,
+                }
+                for item in s.exercises
+            ],
+        }
+        for s in samples
+    ]
 
 
 @router.post("/workouts/samples/{slug}/clone", response_model=WorkoutOut, status_code=status.HTTP_201_CREATED)
@@ -54,30 +71,37 @@ def clone_sample_workout(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Workout:
-    sample = next((s for s in SAMPLE_WORKOUTS if s["slug"] == slug), None)
+    sample = (
+        db.query(Workout)
+        .options(joinedload(Workout.exercises))
+        .filter(Workout.is_sample.is_(True), Workout.slug == slug)
+        .first()
+    )
     if sample is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sample workout not found.")
 
     workout = Workout(
         user_id=current_user.id,
-        name=sample["name"],
-        description=sample["description"],
+        name=sample.name,
+        description=sample.description,
+        category=sample.category,
         is_template=True,
-        estimated_duration_minutes=sample["estimated_duration_minutes"],
+        is_sample=False,
+        estimated_duration_minutes=sample.estimated_duration_minutes,
     )
     db.add(workout)
     db.flush()
-    for idx, item in enumerate(sample["exercises"]):
+    for idx, item in enumerate(sample.exercises):
         db.add(
             WorkoutExercise(
                 workout_id=workout.id,
-                exercise_id=item["exercise_id"],
+                exercise_id=item.exercise_id,
                 order_index=idx,
-                sets=item["sets"],
-                target_reps=item["target_reps"],
-                rest_seconds=item["rest_seconds"],
-                tempo=item["tempo"],
-                band_resistance=item.get("band_resistance"),
+                sets=item.sets,
+                target_reps=item.target_reps,
+                rest_seconds=item.rest_seconds,
+                tempo=item.tempo,
+                band_resistance=item.band_resistance,
             )
         )
     db.commit()

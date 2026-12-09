@@ -29,10 +29,13 @@ class WorkoutCreate(BaseModel):
 
 class WorkoutOut(BaseModel):
     id: str
-    user_id: str
+    user_id: Optional[str] = None
+    slug: Optional[str] = None
+    category: Optional[str] = None
     name: str
     description: Optional[str]
     is_template: bool
+    is_sample: bool = False
     scheduled_day: Optional[str]
     estimated_duration_minutes: int
     created_at: datetime

@@ -10,11 +10,16 @@ from app.core.database import Base, new_uuid, utc_now
 class Workout(Base):
     __tablename__ = "workouts"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
-    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    id: Mapped[str] = mapped_column(String(80), primary_key=True, default=new_uuid)
+    user_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=True
+    )
+    slug: Mapped[Optional[str]] = mapped_column(String(100), index=True, nullable=True)
+    category: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     is_template: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_sample: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     scheduled_day: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)  # mon..sun
     estimated_duration_minutes: Mapped[int] = mapped_column(Integer, default=30, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
@@ -32,7 +37,7 @@ class WorkoutExercise(Base):
     __tablename__ = "workout_exercises"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
-    workout_id: Mapped[str] = mapped_column(String(36), ForeignKey("workouts.id", ondelete="CASCADE"), nullable=False)
+    workout_id: Mapped[str] = mapped_column(String(80), ForeignKey("workouts.id", ondelete="CASCADE"), nullable=False)
     exercise_id: Mapped[str] = mapped_column(String(80), ForeignKey("exercises.id"), nullable=False)
     order_index: Mapped[int] = mapped_column(Integer, nullable=False)
     sets: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
@@ -50,7 +55,7 @@ class WorkoutSession(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
-    workout_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("workouts.id", ondelete="SET NULL"), nullable=True)
+    workout_id: Mapped[Optional[str]] = mapped_column(String(80), ForeignKey("workouts.id", ondelete="SET NULL"), nullable=True)
     workout_name: Mapped[str] = mapped_column(String(120), nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="in_progress", nullable=False)  # in_progress | completed | cancelled
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
