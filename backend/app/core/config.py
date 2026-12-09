@@ -8,6 +8,17 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 _IS_VERCEL = bool(os.getenv("VERCEL"))
 
 
+def _resolve_database_url() -> str:
+    raw = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or ""
+    if not raw:
+        return "sqlite:////tmp/bandstrong.db" if _IS_VERCEL else "sqlite:///./bandstrong.db"
+    if raw.startswith("postgres://"):
+        return raw.replace("postgres://", "postgresql+psycopg://", 1)
+    if raw.startswith("postgresql://") and "+psycopg" not in raw:
+        return raw.replace("postgresql://", "postgresql+psycopg://", 1)
+    return raw
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
@@ -15,7 +26,7 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "production" if _IS_VERCEL else "development"
     DEBUG: bool = not _IS_VERCEL
 
-    DATABASE_URL: str = "sqlite:////tmp/bandstrong.db" if _IS_VERCEL else "sqlite:///./bandstrong.db"
+    DATABASE_URL: str = _resolve_database_url()
 
     JWT_SECRET_KEY: str = "bandstrong-dev-secret-key-change-in-production-min-32-chars"
     JWT_ALGORITHM: str = "HS256"
