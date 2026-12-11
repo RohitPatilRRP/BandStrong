@@ -9,6 +9,7 @@ from app.modules.programs.domain import generate_personalised_schedule
 from app.modules.programs.models import ProgrammeAssignment, TrainingProgramme
 from app.modules.programs.schemas import (
     AssignmentStatusUpdate,
+    AssignmentWeekUpdate,
     GenerateProgrammeRequest,
     ProgrammeAssignmentOut,
     ProgrammeOut,
@@ -84,6 +85,31 @@ def get_active_assignment(
     out = ProgrammeAssignmentOut.model_validate(assignment)
     if prog:
         out.programme = ProgrammeOut.model_validate(prog)
+    return out
+
+
+@router.put("/assignments/{assignment_id}/week", response_model=ProgrammeAssignmentOut)
+def update_assignment_week(
+    assignment_id: str,
+    payload: AssignmentWeekUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ProgrammeAssignmentOut:
+    match = (
+        db.query(ProgrammeAssignment, TrainingProgramme)
+        .join(TrainingProgramme, ProgrammeAssignment.programme_id == TrainingProgramme.id)
+        .filter(ProgrammeAssignment.id == assignment_id, ProgrammeAssignment.user_id == current_user.id)
+        .first()
+    )
+    if match is None:
+        raise HTTPException(status_code=404, detail="Programme assignment not found.")
+    assignment, programme = match
+    if payload.week > programme.duration_weeks:
+        raise HTTPException(status_code=422, detail="Week exceeds the programme duration.")
+    assignment.current_week = payload.week
+    db.commit()
+    out = ProgrammeAssignmentOut.model_validate(assignment)
+    out.programme = ProgrammeOut.model_validate(programme)
     return out
 
 

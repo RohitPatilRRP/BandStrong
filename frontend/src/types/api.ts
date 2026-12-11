@@ -153,6 +153,10 @@ export interface TrainingProgramme {
   schedule: Array<{
     day_number: number;
     title: string;
+    start_week?: number;
+    end_week?: number;
+    phase_title?: string;
+    progression_note?: string;
     target_muscle_groups: string[];
     exercises: Array<{
       exercise_id: string;
@@ -161,6 +165,7 @@ export interface TrainingProgramme {
       sets: number;
       target_reps: string;
       rest_seconds: number;
+      band_resistance?: string;
     }>;
   }>;
   is_built_in: boolean;

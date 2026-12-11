@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import { apiRequest } from "@/lib/api";
@@ -48,4 +48,54 @@ it("shows completed workouts with the number of logged sets", async () => {
   expect(screen.getByText("Squat")).toBeInTheDocument();
   expect(screen.getByText("12 reps")).toBeInTheDocument();
   expect(screen.getByText("15 kg estimated")).toBeInTheDocument();
+});
+
+it("starts the Fashnex workout with the selected week's phase targets", async () => {
+  const day = (start: number, sets: number, resistance: string) => ({
+    day_number: 1,
+    title: "Full Body A",
+    phase_title: start === 1 ? "Build technique" : "Add volume",
+    start_week: start,
+    end_week: start + 3,
+    exercises: [{
+      exercise_id: "ex-band-chest-press",
+      slug: "band-chest-press",
+      sets,
+      target_reps: "10-12",
+      rest_seconds: 60,
+      band_resistance: resistance,
+    }],
+  });
+  const assignment = {
+    id: "assignment-1",
+    status: "active",
+    current_week: 1,
+    programme: {
+      name: "Fashnex 12-Week Full Body",
+      duration_weeks: 12,
+      schedule: [day(1, 2, "Fashnex Yellow"), day(5, 3, "Fashnex · last controlled tube")],
+    },
+  };
+  vi.mocked(apiRequest).mockImplementation(async (path) => {
+    if (path === "/programs/active") return assignment;
+    if (path === "/programs/assignments/assignment-1/week") return { ...assignment, current_week: 5 };
+    if (path === "/sessions/start") return { id: "session-1" };
+    return [];
+  });
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <MemoryRouter>
+      <QueryClientProvider client={queryClient}><WorkoutsPage /></QueryClientProvider>
+    </MemoryRouter>
+  );
+
+  fireEvent.change(await screen.findByLabelText("Training week"), { target: { value: "5" } });
+  expect(await screen.findByText("Month 2 · Add volume")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Start Full Body A" }));
+  await waitFor(() => expect(apiRequest).toHaveBeenCalledWith("/sessions/start", expect.objectContaining({
+    body: expect.stringContaining('"sets":3'),
+  })));
+  expect(apiRequest).toHaveBeenCalledWith("/sessions/start", expect.objectContaining({
+    body: expect.stringContaining('"band_resistance":"Fashnex · last controlled tube"'),
+  }));
 });

@@ -5,6 +5,7 @@ import { Calculator, Check, Copy, Pause, Play, Plus, RotateCcw, Sparkles, Trash2
 import { apiRequest } from "@/lib/api";
 import { Badge, Button, Card, EmptyState } from "@/components/ui/Primitives";
 import { RecentExerciseBests } from "@/components/activity/RecentExerciseBests";
+import { planProgrammeDay, programmeDaysForWeek } from "@/lib/programmeSchedule";
 import type { ProgrammeAssignment, TrainingProgramme, Workout, WorkoutSession } from "@/types/api";
 
 const SESSION_STATUS_LABELS: Record<string, string> = {
@@ -126,7 +127,10 @@ export const WorkoutsPage: React.FC = () => {
 
   const assignProg = useMutation({
     mutationFn: (id: string) => apiRequest(`/programs/${id}/assign`, { method: "POST" }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["active-programme"] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["active-programme"] });
+      setTab("workouts");
+    },
   });
 
   const updateAssignmentStatus = useMutation({
@@ -137,6 +141,20 @@ export const WorkoutsPage: React.FC = () => {
       }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["active-programme"] }),
   });
+
+  const updateTrainingWeek = useMutation({
+    mutationFn: ({ id, week }: { id: string; week: number }) =>
+      apiRequest<ProgrammeAssignment>(`/programs/assignments/${id}/week`, {
+        method: "PUT",
+        body: JSON.stringify({ week }),
+      }),
+    onSuccess: (assignment) => queryClient.setQueryData(["active-programme"], assignment),
+  });
+  const activeProgramme = activeAssignment?.programme;
+  const currentWeekDays = activeProgramme && activeAssignment
+    ? programmeDaysForWeek(activeProgramme, activeAssignment.current_week)
+    : [];
+  const currentPhase = currentWeekDays[0];
 
   const respondRec = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) =>
@@ -176,7 +194,7 @@ export const WorkoutsPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-zinc-100">Workouts & Programmes</h1>
-          <p className="text-xs text-zinc-400">Custom builder, 8 built-in programmes, overload & band calculator</p>
+          <p className="text-xs text-zinc-400">Custom builder, built-in programmes, overload & band calculator</p>
         </div>
         <Button onClick={() => navigate("/workouts/new")}>
           <Plus className="h-4 w-4" /> New Workout
@@ -279,27 +297,57 @@ export const WorkoutsPage: React.FC = () => {
                   </Button>
                 </div>
               </div>
+              {currentPhase?.phase_title && (
+                <div className="space-y-2">
+                  <label className="flex flex-wrap items-center gap-2 text-sm text-zinc-200">
+                    Training week
+                    <select
+                      className="rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5"
+                      value={activeAssignment.current_week}
+                      disabled={updateTrainingWeek.isPending}
+                      onChange={(event) => updateTrainingWeek.mutate({ id: activeAssignment.id, week: Number(event.target.value) })}
+                    >
+                      {Array.from({ length: activeAssignment.programme.duration_weeks }, (_, index) => index + 1).map((week) => (
+                        <option key={week} value={week}>Week {week}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {updateTrainingWeek.isError && <p role="alert" className="text-sm text-rose-400">Couldn’t save the training week. Try again.</p>}
+                  <p className="text-sm font-medium text-zinc-100">Month {Math.ceil(activeAssignment.current_week / 4)} · {currentPhase.phase_title}</p>
+                  <p className="text-xs text-zinc-300">{currentPhase.progression_note}</p>
+                  <p className="text-xs text-zinc-400">Train Monday, Wednesday and Friday or leave a rest day between sessions. Advance the training week when you’re ready.</p>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                {activeAssignment.programme.schedule.map((day) => (
+                {currentWeekDays.map((day) => (
                   <div key={day.day_number} className="rounded-xl bg-zinc-900/90 border border-zinc-800 p-3 flex items-center justify-between gap-2">
                     <div>
                       <div className="text-xs font-semibold text-zinc-100">Day {day.day_number}: {day.title}</div>
-                      <div className="text-[11px] text-zinc-400">{day.exercises.length} exercises</div>
+                      <div className="text-[11px] text-zinc-400">
+                        {day.exercises.length} exercises
+                        {day.phase_title && day.exercises[0] && ` · ${day.exercises[0].sets} sets · ${day.exercises[0].target_reps} reps`}
+                      </div>
+                      {day.phase_title && (
+                        <details className="mt-1 text-xs text-zinc-300">
+                          <summary className="cursor-pointer">Exercises</summary>
+                          <ul className="mt-1 space-y-1">
+                            {planProgrammeDay(day).map((move) => (
+                              <li key={move.exercise_id}>{move.exercise_name} · {move.band_resistance}</li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
                     </div>
                     <Button
                       size="sm"
+                      aria-label={`Start ${day.title}`}
+                      disabled={Boolean(day.phase_title && activeAssignment.status === "paused")}
                       onClick={async () => {
                         const sess = await apiRequest<{ id: string }>("/sessions/start", {
                           method: "POST",
                           body: JSON.stringify({
                             workout_name: `${activeAssignment.programme?.name} — ${day.title}`,
-                            planned_exercises: day.exercises.map((e) => ({
-                              exercise_id: e.exercise_id,
-                              exercise_name: e.name || e.slug.replace(/-/g, " "),
-                              sets: e.sets,
-                              target_reps: e.target_reps,
-                              rest_seconds: e.rest_seconds,
-                            })),
+                            planned_exercises: planProgrammeDay(day),
                           }),
                         });
                         navigate(`/session/${sess.id}`);
@@ -473,6 +521,16 @@ export const WorkoutsPage: React.FC = () => {
                 <Button size="sm" onClick={() => assignProg.mutate(p.id)}>
                   Activate Programme
                 </Button>
+                {p.schedule.some((day) => day.phase_title) && (
+                  <ol className="space-y-2 text-xs text-zinc-300">
+                    {p.schedule.filter((day) => day.day_number === 1 && day.phase_title).map((day) => (
+                      <li key={day.start_week}>
+                        <strong>Weeks {day.start_week}–{day.end_week} · {day.phase_title}</strong>
+                        <p>{day.progression_note}</p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
               </Card>
             ))}
           </div>

@@ -10,7 +10,50 @@ def _day(day_num: int, title: str, muscle_groups: list[str], exercise_slugs: lis
     }
 
 
+def _fashnex_schedule():
+    sessions = [
+        (1, "Full Body A", ["chest", "back", "quadriceps", "core"],
+         ["band-chest-press", "seated-band-row", "bulgarian-split-squat", "dead-bug"]),
+        (3, "Full Body B", ["shoulders", "back", "hamstrings", "biceps"],
+         ["band-overhead-press", "band-lat-pulldown", "sliding-hamstring-curl", "band-bicep-curl"]),
+        (5, "Full Body C", ["chest", "back", "quadriceps", "triceps", "calves"],
+         ["band-incline-press", "seated-band-row", "bulgarian-split-squat", "band-tricep-pushdown", "single-leg-calf-raise"]),
+    ]
+    phases = [
+        (1, "Build technique", 2, "8-10", "Try one Yellow tube and leave roughly 3–4 controlled reps in reserve."),
+        (5, "Add volume", 3, "10-12", "Start with the tube that worked in Month 1. Build reps before increasing resistance."),
+        (9, "Progress resistance", 3, "8-12", "Try the next single tube only after reaching 12 controlled reps on every set in two sessions with 2–3 reps in reserve. Return to the lower end of the range after switching."),
+    ]
+    schedule = []
+    for week, phase, sets, reps, guidance in phases:
+        for day_number, title, muscles, slugs in sessions:
+            day = _day(day_number, title, muscles, slugs, sets=sets, reps=reps)
+            day.update(start_week=week, end_week=week + 3, phase_title=phase, progression_note=guidance)
+            for exercise in day["exercises"]:
+                uses_tube = exercise["slug"].startswith("band-") or exercise["slug"] == "seated-band-row"
+                if uses_tube:
+                    exercise["band_resistance"] = "Fashnex Yellow" if week == 1 else "Fashnex · last controlled tube"
+                else:
+                    exercise["band_resistance"] = "Bodyweight"
+            schedule.append(day)
+    return schedule
+
+
 BUILT_IN_PROGRAMMES = [
+    {
+        "id": "prog-fashnex-12-week",
+        "slug": "fashnex-12-week",
+        "name": "Fashnex 12-Week Full Body",
+        "description": "Three sessions a week with the Fashnex 100 lb tube kit, door anchor and bodyweight. Use a stable chair, a towel on a smooth floor and a stable step for the bodyweight exercises.",
+        "goal": "muscle_gain",
+        "experience_level": "beginner",
+        "duration_weeks": 12,
+        "days_per_week": 3,
+        "session_minutes": 35,
+        "equipment_required": ["fashnex_tube_kit", "door_anchor", "bodyweight"],
+        "is_built_in": True,
+        "schedule": _fashnex_schedule(),
+    },
     {
         "id": "prog-beginner-full-body",
         "slug": "beginner-full-body",

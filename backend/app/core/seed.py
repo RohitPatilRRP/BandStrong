@@ -66,10 +66,16 @@ def seed_muscles_and_exercises(db: Session) -> None:
 
 
 def seed_programmes(db: Session) -> None:
-    if db.query(TrainingProgramme).filter(TrainingProgramme.is_built_in.is_(True)).count() == 0:
-        for prog_data in BUILT_IN_PROGRAMMES:
-            db.add(TrainingProgramme(**prog_data))
-        db.commit()
+    existing_ids = {programme_id for (programme_id,) in db.query(TrainingProgramme.id).all()}
+    missing = [programme for programme in BUILT_IN_PROGRAMMES if programme["id"] not in existing_ids]
+    if not missing:
+        return
+    if db.get_bind().dialect.name == "postgresql":
+        from sqlalchemy.dialects.postgresql import insert
+    else:
+        from sqlalchemy.dialects.sqlite import insert
+    db.execute(insert(TrainingProgramme).values(missing).on_conflict_do_nothing(index_elements=["id"]))
+    db.commit()
 
 
 def seed_foods_and_education(db: Session) -> None:

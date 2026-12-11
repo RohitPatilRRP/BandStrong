@@ -12,6 +12,7 @@ import {
   Utensils,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
+import { planProgrammeDay, programmeDaysForWeek } from "@/lib/programmeSchedule";
 import { localDateKey } from "@/lib/localDate";
 import { useAuth } from "@/context/AuthContext";
 import { Badge, Button, Card } from "@/components/ui/Primitives";
@@ -91,18 +92,20 @@ export const HomePage: React.FC = () => {
   });
 
   const startTodayWorkout = async () => {
-    const firstDay = activeProg?.programme?.schedule?.[0];
+    const programme = activeProg?.programme;
+    const days = programme && activeProg ? programmeDaysForWeek(programme, activeProg.current_week) : [];
+    const phased = days.some((day) => day.phase_title);
+    const weekday = new Date().getDay() || 7;
+    const firstDay = phased ? days.find((day) => day.day_number === weekday) : days[0];
+    if (phased && (!firstDay || activeProg?.status === "paused")) {
+      navigate("/workouts");
+      return;
+    }
     const sess = await apiRequest<{ id: string }>("/sessions/start", {
       method: "POST",
       body: JSON.stringify({
         workout_name: firstDay ? `${activeProg?.programme?.name}: ${firstDay.title}` : "Guided Band Full Body",
-        planned_exercises: firstDay?.exercises?.map((e) => ({
-          exercise_id: e.exercise_id,
-          exercise_name: e.name || e.slug.replace(/-/g, " "),
-          sets: e.sets,
-          target_reps: e.target_reps,
-          rest_seconds: e.rest_seconds,
-        })) || [
+        planned_exercises: firstDay ? planProgrammeDay(firstDay) : [
           { exercise_id: "ex-band-chest-press", exercise_name: "Standing Resistance Band Chest Press", sets: 3, target_reps: "10-12", rest_seconds: 60 },
           { exercise_id: "ex-seated-band-row", exercise_name: "Seated Resistance Band Row", sets: 3, target_reps: "10-12", rest_seconds: 60 },
           { exercise_id: "ex-band-squat", exercise_name: "Resistance Band Squat", sets: 3, target_reps: "10-12", rest_seconds: 60 },

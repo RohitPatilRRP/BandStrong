@@ -35,6 +35,10 @@ class AssignmentStatusUpdate(BaseModel):
     status: Literal["active", "paused", "completed", "restart"]
 
 
+class AssignmentWeekUpdate(BaseModel):
+    week: int = Field(ge=1)
+
+
 class ProgrammeAssignmentOut(BaseModel):
     id: str
     user_id: str

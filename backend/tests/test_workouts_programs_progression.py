@@ -2,13 +2,13 @@ from fastapi.testclient import TestClient
 from tests.conftest import register_and_login
 
 
-def test_eight_builtin_programmes_and_generator_recovery_constraint(client: TestClient):
+def test_builtin_programmes_and_generator_recovery_constraint(client: TestClient):
     auth = register_and_login(client, email="prog@example.com")
     headers = auth["headers"]
 
     progs = client.get("/api/v1/programs", headers=headers).json()
     built_in = [p for p in progs if p["is_built_in"]]
-    assert len(built_in) == 8
+    assert len(built_in) == 9
 
     # Generate personalised 4-day programme
     gen_resp = client.post(
@@ -50,6 +50,30 @@ def test_eight_builtin_programmes_and_generator_recovery_constraint(client: Test
     ).json()
     assert restarted["status"] == "active"
     assert restarted["current_week"] == 1
+
+
+def test_fashnex_programme_has_three_phases_and_saves_training_week(client: TestClient):
+    headers = register_and_login(client)["headers"]
+    programmes = client.get("/api/v1/programs", headers=headers).json()
+    programme = next(item for item in programmes if item["slug"] == "fashnex-12-week")
+    assert programme["duration_weeks"] == 12
+    exercises = {item["id"] for item in client.get("/api/v1/exercises").json()}
+    for first_week in (1, 5, 9):
+        days = [day for day in programme["schedule"] if day["start_week"] == first_week]
+        assert [day["day_number"] for day in days] == [1, 3, 5]
+        assert all(day["end_week"] == first_week + 3 for day in days)
+        assert all(move["exercise_id"] in exercises for day in days for move in day["exercises"])
+    assert programme["schedule"][0]["exercises"][0]["sets"] == 2
+    assert programme["schedule"][3]["exercises"][0]["sets"] == 3
+
+    assignment = client.post(f"/api/v1/programs/{programme['id']}/assign", headers=headers).json()
+    assert assignment["total_planned_workouts"] == 36
+    url = f"/api/v1/programs/assignments/{assignment['id']}/week"
+    assert client.put(url, headers=headers, json={"week": 13}).status_code == 422
+    assert client.put(url, headers=headers, json={"week": 5}).status_code == 200
+    assert client.get("/api/v1/programs/active", headers=headers).json()["current_week"] == 5
+    other_headers = register_and_login(client, email="other@example.com")["headers"]
+    assert client.put(url, headers=other_headers, json={"week": 9}).status_code == 404
 
 
 def test_workout_builder_session_execution_and_progression(client: TestClient):
