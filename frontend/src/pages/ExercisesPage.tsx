@@ -3,11 +3,12 @@ import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, Play, Search, X } from "lucide-react";
 import { apiRequest } from "@/lib/api";
+import { FASHNEX_COLORS, FASHNEX_KIT, RESISTANCE_BANDS, matchesEquipment, recommendedForProfile, startingResistance } from "@/lib/exerciseEquipment";
 import { cacheItems, getCachedItems } from "@/lib/offlineDb";
 import { AnatomicalMuscleMap } from "@/components/anatomy/AnatomicalMuscleMap";
 import { ExerciseIllustration } from "@/components/anatomy/ExerciseIllustration";
 import { Badge, Button, Card } from "@/components/ui/Primitives";
-import type { Exercise, MuscleGroupSummary } from "@/types/api";
+import type { Exercise, MuscleGroupSummary, UserProfile } from "@/types/api";
 
 export const ExercisesPage: React.FC = () => {
   const navigate = useNavigate();
@@ -17,7 +18,13 @@ export const ExercisesPage: React.FC = () => {
   const [equipmentFilter, setEquipmentFilter] = useState("");
   const [difficultyFilter, setDifficultyFilter] = useState("");
   const [favouritesOnly, setFavouritesOnly] = useState(false);
+  const [recommendedOnly, setRecommendedOnly] = useState(false);
   const [activeExercise, setActiveExercise] = useState<Exercise | null>(null);
+
+  const { data: profile } = useQuery({
+    queryKey: ["profile"],
+    queryFn: () => apiRequest<UserProfile>("/profile"),
+  });
 
   const { data: muscleGroups = [] } = useQuery({
     queryKey: ["muscle-groups"],
@@ -32,13 +39,15 @@ export const ExercisesPage: React.FC = () => {
     },
   });
 
-  const { data: exercises = [] } = useQuery({
+  const { data: catalog = [] } = useQuery({
     queryKey: ["exercises", selectedMuscle, search, equipmentFilter, difficultyFilter, favouritesOnly],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (selectedMuscle) params.set("muscle_group", selectedMuscle);
       if (search.trim()) params.set("search", search.trim());
-      if (equipmentFilter) params.set("equipment", equipmentFilter);
+      if (equipmentFilter && equipmentFilter !== FASHNEX_KIT && equipmentFilter !== RESISTANCE_BANDS) {
+        params.set("equipment", equipmentFilter);
+      }
       if (difficultyFilter) params.set("difficulty", difficultyFilter);
       if (favouritesOnly) params.set("favourites_only", "true");
       try {
@@ -52,13 +61,28 @@ export const ExercisesPage: React.FC = () => {
         return cached.filter((e) => {
           if (selectedMuscle && e.primary_muscle_group_id !== `mg-${selectedMuscle}`) return false;
           if (search && !e.name.toLowerCase().includes(search.toLowerCase())) return false;
-          if (equipmentFilter && !e.equipment.includes(equipmentFilter)) return false;
           if (difficultyFilter && e.difficulty !== difficultyFilter) return false;
+          if (favouritesOnly && !e.is_favourite) return false;
           return true;
         });
       }
     },
   });
+
+  const isRecommended = (exercise: Exercise) => Boolean(profile &&
+    recommendedForProfile(exercise, profile) &&
+    (equipmentFilter || profile.available_equipment.some((equipment) => matchesEquipment(exercise, equipment))));
+  const exercises = catalog.filter((exercise) =>
+    matchesEquipment(exercise, equipmentFilter) && (!recommendedOnly || isRecommended(exercise)));
+
+  const resistanceFor = (exercise: Exercise) => {
+    const equipment = equipmentFilter || (
+      profile?.available_equipment.includes(FASHNEX_KIT) && matchesEquipment(exercise, FASHNEX_KIT) ? FASHNEX_KIT :
+      exercise.equipment.includes("dumbbells") ? "dumbbells" :
+      matchesEquipment(exercise, RESISTANCE_BANDS) ? RESISTANCE_BANDS : ""
+    );
+    return startingResistance(equipment, profile?.experience_level);
+  };
 
   const toggleFav = useMutation({
     mutationFn: async (ex: Exercise) => {
@@ -94,6 +118,7 @@ export const ExercisesPage: React.FC = () => {
             target_reps: ex.recommended_reps,
             rest_seconds: ex.rest_seconds,
             tempo: ex.tempo,
+          band_resistance: resistanceFor(ex)?.label,
           },
         ],
       }),
@@ -195,11 +220,14 @@ export const ExercisesPage: React.FC = () => {
           />
         </div>
         <select
+          aria-label="Exercise equipment"
           value={equipmentFilter}
           onChange={(e) => setEquipmentFilter(e.target.value)}
           className="rounded-xl bg-zinc-900 border border-zinc-800 px-3 py-2 text-sm text-zinc-100"
         >
           <option value="">All Equipment</option>
+          <option value={RESISTANCE_BANDS}>Resistance Bands</option>
+          <option value={FASHNEX_KIT}>Fashnex 100 lb Tube Kit</option>
           <option value="resistance_loop_band">Loop Band</option>
           <option value="long_resistance_band">Long Band</option>
           <option value="tube_band_handles">Tube Band w/ Handles</option>
@@ -224,7 +252,26 @@ export const ExercisesPage: React.FC = () => {
         >
           <Heart className="h-4 w-4" /> Favourites
         </Button>
+        <Button
+          variant={recommendedOnly ? "primary" : "secondary"}
+          size="sm"
+          aria-pressed={recommendedOnly}
+          onClick={() => setRecommendedOnly((value) => !value)}
+          disabled={!profile}
+        >
+          For My Profile
+        </Button>
       </Card>
+
+      {equipmentFilter === FASHNEX_KIT && (
+        <Card className="space-y-1 text-sm">
+          <h2 className="font-semibold text-zinc-100">Fashnex 100 lb Tube Kit</h2>
+          <p className="text-zinc-400">Lightest to heaviest · {FASHNEX_COLORS.join(" → ")}</p>
+          <p className="text-zinc-400">The 100 lb rating is for the set. Follow the markings and setup instructions supplied with your tubes.</p>
+        </Card>
+      )}
+
+      {exercises.length === 0 && <p className="text-sm text-zinc-400">No exercises match these filters.</p>}
 
       {/* Exercise Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -250,6 +297,8 @@ export const ExercisesPage: React.FC = () => {
                 <Badge tone="emerald">{ex.primary_muscle_group_id.replace("mg-", "")}</Badge>
                 <Badge tone="zinc">{ex.difficulty}</Badge>
                 <Badge tone="amber">{ex.recommended_sets}×{ex.recommended_reps}</Badge>
+                {isRecommended(ex) && <Badge tone="cyan">Profile match</Badge>}
+                {equipmentFilter && resistanceFor(ex) && <Badge tone="zinc">{resistanceFor(ex)?.label}</Badge>}
               </div>
             </div>
           </Card>
@@ -273,6 +322,16 @@ export const ExercisesPage: React.FC = () => {
             </div>
 
             <ExerciseIllustration illustrationKey={activeExercise.illustration_key} exerciseSlug={activeExercise.slug} className="w-full h-48" interactive />
+
+            {resistanceFor(activeExercise) && (
+              <div className="space-y-1 text-sm">
+                <h3 className="font-semibold text-zinc-100">Starting resistance</h3>
+                <p className="text-zinc-400">{resistanceFor(activeExercise)?.instruction}</p>
+                {activeExercise.equipment.includes("door_anchor") && equipmentFilter === FASHNEX_KIT && (
+                  <p className="text-zinc-400">This setup uses the kit’s door anchor. Follow the kit instructions and check the anchor before applying tension.</p>
+                )}
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Muscle Activation</h4>

@@ -87,6 +87,10 @@ export const WorkoutPlayerPage: React.FC = () => {
   const activePlanned = planned[exIndex];
   const exerciseDetail = allExercises.find((e) => e.id === activePlanned?.exercise_id);
 
+  useEffect(() => {
+    setResistanceInput(activePlanned?.band_resistance ?? "Medium Band");
+  }, [sessionId, exIndex, activePlanned?.band_resistance]);
+
   const stopSpeech = () => {
     isSpeakingRef.current = false;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {

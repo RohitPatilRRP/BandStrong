@@ -3,12 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, CheckSquare, Download, LogOut, Moon, Ruler, Save, Sun, Trash2 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
+import { FASHNEX_KIT } from "@/lib/exerciseEquipment";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { Button, Card } from "@/components/ui/Primitives";
 import type { UserProfile, UserSettings } from "@/types/api";
 
 const EQUIPMENT_OPTIONS = [
+  [FASHNEX_KIT, "Fashnex 100 lb Tube Kit"],
   ["resistance_loop_band", "Loop Bands"],
   ["long_resistance_band", "Long Bands"],
   ["tube_band_handles", "Tube Bands w/ Handles"],
