@@ -12,6 +12,7 @@ import {
   Utensils,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
+import { localDateKey } from "@/lib/localDate";
 import { useAuth } from "@/context/AuthContext";
 import { Badge, Button, Card } from "@/components/ui/Primitives";
 import type {
@@ -26,7 +27,7 @@ export const HomePage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateKey();
 
   const { data: profile } = useQuery({
     queryKey: ["profile"],

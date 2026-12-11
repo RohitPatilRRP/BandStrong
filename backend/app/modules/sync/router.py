@@ -40,17 +40,19 @@ def sync_batch(
     """
     processed_ids: List[str] = []
     skipped_duplicates: List[str] = []
+    operation_ids = {op.client_operation_id for op in body.operations}
+    seen_ids = {
+        operation_id
+        for (operation_id,) in db.query(SyncOperation.client_operation_id)
+        .filter(
+            SyncOperation.user_id == current_user.id,
+            SyncOperation.client_operation_id.in_(operation_ids),
+        )
+        .all()
+    }
 
     for op in body.operations:
-        existing = (
-            db.query(SyncOperation)
-            .filter(
-                SyncOperation.user_id == current_user.id,
-                SyncOperation.client_operation_id == op.client_operation_id,
-            )
-            .first()
-        )
-        if existing is not None:
+        if op.client_operation_id in seen_ids:
             processed_ids.append(op.client_operation_id)
             skipped_duplicates.append(op.client_operation_id)
             continue
@@ -145,6 +147,7 @@ def sync_batch(
             )
         )
         processed_ids.append(op.client_operation_id)
+        seen_ids.add(op.client_operation_id)
 
     db.commit()
     return {

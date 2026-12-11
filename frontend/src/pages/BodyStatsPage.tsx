@@ -4,11 +4,15 @@ import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, BarChart, 
 import { Plus, Ruler, Scale } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { enqueueSyncOperation } from "@/lib/offlineDb";
+import { localDateKey } from "@/lib/localDate";
+import { StepTracker } from "@/components/activity/StepTracker";
+import { useAuth } from "@/context/AuthContext";
 import { Badge, Button, Card, EmptyState } from "@/components/ui/Primitives";
 
 export const BodyStatsPage: React.FC = () => {
   const queryClient = useQueryClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const { user } = useAuth();
+  const today = localDateKey();
 
   const [weightKg, setWeightKg] = useState(62.5);
   const [chestCm, setChestCm] = useState("");
@@ -102,6 +106,8 @@ export const BodyStatsPage: React.FC = () => {
         <h1 className="text-xl sm:text-2xl font-bold text-zinc-100">Body Statistics & Analytics</h1>
         <p className="text-xs text-zinc-400">Rolling weight averages, tape measurements, and training volume</p>
       </div>
+
+      {user && <StepTracker userId={user.user_id} today={today} />}
 
       {/* Weight KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">

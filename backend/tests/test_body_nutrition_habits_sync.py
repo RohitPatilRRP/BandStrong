@@ -178,3 +178,17 @@ def test_habits_reminders_education_analytics_coach_and_sync(client: TestClient)
 
     weights = client.get("/api/v1/body/weight", headers=headers).json()
     assert len(weights["entries"]) == 1
+
+
+def test_sync_accepts_a_duplicate_operation_in_the_same_batch(client: TestClient):
+    headers = register_and_login(client)["headers"]
+    operation = {
+        "client_operation_id": "repeated-weight",
+        "operation_type": "log_weight",
+        "payload": {"weight_kg": 64.2, "recorded_date": str(date.today())},
+    }
+    response = client.post("/api/v1/sync/batch", headers=headers, json={"operations": [operation, operation]})
+    assert response.status_code == 200
+    assert response.json()["skipped_duplicates"] == ["repeated-weight"]
+    weights = client.get("/api/v1/body/weight", headers=headers).json()
+    assert len(weights["entries"]) == 1

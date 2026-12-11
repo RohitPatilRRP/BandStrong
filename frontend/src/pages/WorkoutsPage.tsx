@@ -4,12 +4,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Calculator, Check, Copy, Pause, Play, Plus, RotateCcw, Sparkles, Trash2, TrendingUp, X } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { Badge, Button, Card, EmptyState } from "@/components/ui/Primitives";
-import type { ProgrammeAssignment, TrainingProgramme, Workout } from "@/types/api";
+import { RecentExerciseBests } from "@/components/activity/RecentExerciseBests";
+import type { ProgrammeAssignment, TrainingProgramme, Workout, WorkoutSession } from "@/types/api";
+
+const SESSION_STATUS_LABELS: Record<string, string> = {
+  completed: "Completed",
+  cancelled: "Cancelled",
+  in_progress: "In progress",
+};
 
 export const WorkoutsPage: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<"workouts" | "programmes" | "progression" | "calculator">("workouts");
+  const [tab, setTab] = useState<"workouts" | "history" | "programmes" | "progression" | "calculator">("workouts");
 
   // Generator state
   const [genGoal, setGenGoal] = useState("weight_gain");
@@ -31,6 +38,13 @@ export const WorkoutsPage: React.FC = () => {
   const { data: workouts = [] } = useQuery({
     queryKey: ["workouts"],
     queryFn: () => apiRequest<Workout[]>("/workouts"),
+  });
+
+  const sessionHistory = useQuery({
+    queryKey: ["session-history"],
+    queryFn: () => apiRequest<WorkoutSession[]>("/sessions/history"),
+    enabled: tab === "history",
+    staleTime: 0,
   });
 
   const { data: sampleWorkouts = [] } = useQuery({
@@ -174,6 +188,7 @@ export const WorkoutsPage: React.FC = () => {
         {(
           [
             ["workouts", "My Workouts"],
+            ["history", "History"],
             ["programmes", "Programmes"],
             ["progression", "Overload"],
             ["calculator", "Band Calculator"],
@@ -190,6 +205,45 @@ export const WorkoutsPage: React.FC = () => {
           </button>
         ))}
       </div>
+
+      {tab === "history" && sessionHistory.data && <RecentExerciseBests sessions={sessionHistory.data} />}
+
+      {tab === "history" && (
+        <Card className="space-y-3">
+          <h2 className="font-semibold text-zinc-100">Recent Sessions</h2>
+          {sessionHistory.isPending && <p role="status" className="text-sm text-zinc-400">Loading workout history…</p>}
+          {sessionHistory.isError && (
+            <div className="flex flex-wrap items-center gap-2">
+              <p role="alert" className="text-sm text-zinc-300">Couldn’t load workout history.</p>
+              <Button size="sm" variant="secondary" onClick={() => void sessionHistory.refetch()}>Retry</Button>
+            </div>
+          )}
+          {sessionHistory.isSuccess && sessionHistory.data.length === 0 && (
+            <p className="text-sm text-zinc-400">Your logged workout sessions will appear here.</p>
+          )}
+          {Boolean(sessionHistory.data?.length) && (
+            <ul className="divide-y divide-zinc-800">
+              {sessionHistory.data?.map((session) => (
+                <li key={session.id} className="flex items-start justify-between gap-3 py-3">
+                  <div className="min-w-0 space-y-1">
+                    <p className="break-words text-sm font-medium text-zinc-100">{session.workout_name}</p>
+                    <p className="text-xs text-zinc-400">
+                      <time dateTime={session.started_at}>{new Date(session.started_at).toLocaleDateString()}</time>
+                      {" · "}{session.set_logs.length} {session.set_logs.length === 1 ? "set" : "sets"}
+                      {session.duration_seconds > 0 && (
+                        <>{" · "}{session.duration_seconds < 60 ? "<1" : Math.floor(session.duration_seconds / 60)} min</>
+                      )}
+                    </p>
+                  </div>
+                  <Badge tone={session.status === "completed" ? "emerald" : "zinc"}>
+                    {SESSION_STATUS_LABELS[session.status] ?? session.status}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
 
       {tab === "workouts" && (
         <div className="space-y-4">

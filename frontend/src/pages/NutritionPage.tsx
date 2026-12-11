@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Calculator, Plus, Search, ShoppingBag, Trash2 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
+import { localDateKey } from "@/lib/localDate";
 import { enqueueSyncOperation } from "@/lib/offlineDb";
 import { Badge, Button, Card } from "@/components/ui/Primitives";
 import type { DailyNutritionSummary, FoodItem } from "@/types/api";
@@ -17,7 +18,9 @@ const MEAL_SLOTS = [
 
 export const NutritionPage: React.FC = () => {
   const queryClient = useQueryClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateKey();
+  const [selectedDate, setSelectedDate] = useState("");
+  const logDate = selectedDate || today;
   const [tab, setTab] = useState<"tracker" | "calculator" | "custom">("tracker");
   const [search, setSearch] = useState("");
   const [dietFilter, setDietFilter] = useState("");
@@ -42,8 +45,8 @@ export const NutritionPage: React.FC = () => {
   const [customFat, setCustomFat] = useState(6);
 
   const { data: summary } = useQuery({
-    queryKey: ["nutrition-logs", today],
-    queryFn: () => apiRequest<DailyNutritionSummary>(`/nutrition/logs?log_date=${today}`),
+    queryKey: ["nutrition-logs", logDate],
+    queryFn: () => apiRequest<DailyNutritionSummary>(`/nutrition/logs?log_date=${logDate}`),
   });
 
   const { data: foods = [] } = useQuery({
@@ -57,19 +60,24 @@ export const NutritionPage: React.FC = () => {
   });
 
   const { data: recs } = useQuery({
-    queryKey: ["nutrition-recs", today, dietFilter],
+    queryKey: ["nutrition-recs", logDate, dietFilter],
     queryFn: () =>
       apiRequest<{
         remaining_calories: number;
         remaining_protein_g: number;
         suggestions: Array<{ id: string; name: string; serving: string; calories: number; protein_g: number }>;
-      }>(`/nutrition/recommendations?log_date=${today}&dietary_preference=${dietFilter || "vegetarian"}`),
+      }>(`/nutrition/recommendations?log_date=${logDate}&dietary_preference=${dietFilter || "vegetarian"}`),
   });
 
+  const refreshDailyNutrition = (date?: string) => {
+    void queryClient.invalidateQueries({ queryKey: date ? ["nutrition-logs", date] : ["nutrition-logs"] });
+    void queryClient.invalidateQueries({ queryKey: date ? ["nutrition-recs", date] : ["nutrition-recs"] });
+  };
+
   const logFood = useMutation({
-    mutationFn: async (foodId: string) => {
+    mutationFn: async ({ foodId, date }: { foodId: string; date: string }) => {
       const payload = {
-        log_date: today,
+        log_date: date,
         meal_slot: selectedSlot,
         food_id: foodId,
         servings,
@@ -81,12 +89,12 @@ export const NutritionPage: React.FC = () => {
         return null;
       }
     },
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["nutrition-logs", today] }),
+    onSuccess: (_result, { date }) => refreshDailyNutrition(date),
   });
 
   const deleteLog = useMutation({
-    mutationFn: (id: string) => apiRequest(`/nutrition/logs/${id}`, { method: "DELETE" }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["nutrition-logs", today] }),
+    mutationFn: ({ id }: { id: string; date: string }) => apiRequest(`/nutrition/logs/${id}`, { method: "DELETE" }),
+    onSuccess: (_result, { date }) => refreshDailyNutrition(date),
   });
 
   const calculateTargets = async (e: React.FormEvent) => {
@@ -106,7 +114,7 @@ export const NutritionPage: React.FC = () => {
       }),
     });
     setCalcMsg(`Saved target: ${res.daily_calories} kcal/day · ${res.protein_g}g protein. ${res.note}`);
-    void queryClient.invalidateQueries({ queryKey: ["nutrition-logs", today] });
+    refreshDailyNutrition();
   };
 
   const createCustomFood = async (e: React.FormEvent) => {
@@ -159,6 +167,23 @@ export const NutritionPage: React.FC = () => {
           ))}
         </div>
       </div>
+
+      {tab === "tracker" && (
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor="food-log-date" className="text-sm text-zinc-300">Food log date</label>
+          <input
+            id="food-log-date"
+            type="date"
+            max={today}
+            value={logDate}
+            onChange={(event) => {
+              if (event.target.value <= today) setSelectedDate(event.target.value);
+            }}
+            className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100"
+          />
+          {logDate !== today && <Button size="sm" variant="secondary" onClick={() => setSelectedDate("")}>Today</Button>}
+        </div>
+      )}
 
       {/* Daily Totals Bar */}
       <Card className="grid grid-cols-2 sm:grid-cols-5 gap-3 tabular-nums">
@@ -260,7 +285,7 @@ export const NutritionPage: React.FC = () => {
                       </Badge>
                     </div>
                   </div>
-                  <Button size="sm" onClick={() => logFood.mutate(f.id)}>
+                  <Button size="sm" aria-label={`Log ${f.name}`} onClick={() => logFood.mutate({ foodId: f.id, date: logDate })}>
                     <Plus className="h-4 w-4" />
                   </Button>
                 </div>
@@ -268,10 +293,10 @@ export const NutritionPage: React.FC = () => {
             </div>
           </Card>
 
-          {/* Today's Meal Log + Suggestions */}
+          {/* Meal log and suggestions */}
           <div className="lg:col-span-5 space-y-4">
             <Card className="space-y-3">
-              <h3 className="font-semibold text-zinc-100">Today&apos;s Meals</h3>
+              <h3 className="font-semibold text-zinc-100">Meals</h3>
               {summary?.logs?.length ? (
                 <div className="space-y-2 max-h-64 overflow-y-auto">
                   {summary.logs.map((l) => (
@@ -285,14 +310,14 @@ export const NutritionPage: React.FC = () => {
                           {l.meal_slot.replace("_", " ")} · {l.servings}× · {l.calories} kcal · {l.protein_g}g P
                         </div>
                       </div>
-                      <button onClick={() => deleteLog.mutate(l.id)} className="text-zinc-500 hover:text-rose-400 p-1">
+                      <button aria-label={`Remove ${l.food_name}`} onClick={() => deleteLog.mutate({ id: l.id, date: logDate })} className="text-zinc-500 hover:text-rose-400 p-1">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-zinc-400">No foods logged today yet. Tap + on any Indian food to log.</p>
+                <p className="text-xs text-zinc-400">No foods logged for this date. Use the add button beside a food to log it.</p>
               )}
             </Card>
 

@@ -3,12 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, CheckCircle2, Circle, Clock, Flame, Plus, Trash2 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { enqueueSyncOperation } from "@/lib/offlineDb";
+import { localDateKey } from "@/lib/localDate";
 import { Badge, Button, Card } from "@/components/ui/Primitives";
 import type { HabitItem, ReminderItem } from "@/types/api";
 
 export const HabitsRemindersPage: React.FC = () => {
   const queryClient = useQueryClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateKey();
 
   const [newHabitName, setNewHabitName] = useState("");
   const [remTitle, setRemTitle] = useState("");
