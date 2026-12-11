@@ -50,7 +50,7 @@ export const ExercisesPage: React.FC = () => {
       } catch {
         const cached = await getCachedItems<Exercise>("exercises");
         return cached.filter((e) => {
-          if (selectedMuscle && !e.muscle_activations.some((m) => m.muscle_group_id === `mg-${selectedMuscle}`)) return false;
+          if (selectedMuscle && e.primary_muscle_group_id !== `mg-${selectedMuscle}`) return false;
           if (search && !e.name.toLowerCase().includes(search.toLowerCase())) return false;
           if (equipmentFilter && !e.equipment.includes(equipmentFilter)) return false;
           if (difficultyFilter && e.difficulty !== difficultyFilter) return false;

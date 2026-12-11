@@ -1,0 +1,9 @@
+#!/bin/sh
+
+graphify=.graphify-venv/bin/graphify
+if [ ! -x "$graphify" ]; then
+    printf '%s\n' 'Graphify refresh skipped. See AGENTS.md for local setup.' >&2
+    exit 0
+fi
+
+exec "$graphify" update .

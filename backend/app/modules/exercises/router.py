@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.core.database import get_db
 from app.core.dependencies import bearer_scheme, get_current_user
 from app.core.security import decode_token
-from app.modules.exercises.models import Exercise, ExerciseMuscle, FavouriteExercise
+from app.modules.exercises.models import Exercise, FavouriteExercise
 from app.modules.exercises.schemas import ExerciseOut
 from app.modules.users.models import User
 
@@ -45,8 +45,7 @@ def list_exercises(
 
     if muscle_group:
         mg_id = muscle_group if muscle_group.startswith("mg-") else f"mg-{muscle_group}"
-        ex_subq = db.query(ExerciseMuscle.exercise_id).filter(ExerciseMuscle.muscle_group_id == mg_id)
-        query = query.filter(Exercise.id.in_(ex_subq))
+        query = query.filter(Exercise.primary_muscle_group_id == mg_id)
 
     if difficulty:
         query = query.filter(Exercise.difficulty == difficulty)

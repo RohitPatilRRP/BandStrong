@@ -35,6 +35,18 @@ def test_sixty_plus_exercises_and_activation_levels(client: TestClient):
     assert data["video_url"] is None
 
 
+def test_muscle_group_filter_matches_only_primary_group(client: TestClient):
+    catalog = client.get("/api/v1/exercises").json()
+    groups = client.get("/api/v1/muscles/groups").json()
+    for group in groups:
+        expected = [exercise["id"] for exercise in catalog if exercise["primary_muscle_group_id"] == group["id"]]
+        for group_filter in (group["slug"], group["id"]):
+            response = client.get("/api/v1/exercises", params={"muscle_group": group_filter})
+            assert response.status_code == 200
+            assert [exercise["id"] for exercise in response.json()] == expected
+        assert group["exercise_count"] == len(expected)
+
+
 def test_exercise_filtering_and_favourites_isolation(client: TestClient):
     user_a = register_and_login(client, email="a@ex.com")
     user_b = register_and_login(client, email="b@ex.com")

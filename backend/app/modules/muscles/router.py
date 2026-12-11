@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.modules.exercises.models import Exercise, ExerciseMuscle
+from app.modules.exercises.models import Exercise
 from app.modules.muscles.models import MuscleGroup
 from app.modules.muscles.schemas import MuscleGroupSummaryOut
 
@@ -13,8 +13,7 @@ router = APIRouter(prefix="/muscles", tags=["muscles"])
 
 
 def _build_group_summary(db: Session, group: MuscleGroup) -> MuscleGroupSummaryOut:
-    ex_subq = db.query(ExerciseMuscle.exercise_id).filter(ExerciseMuscle.muscle_group_id == group.id)
-    exercises = db.query(Exercise).filter(Exercise.id.in_(ex_subq)).all()
+    exercises = db.query(Exercise).filter(Exercise.primary_muscle_group_id == group.id).all()
     equipment_set = sorted({eq for ex in exercises for eq in ex.equipment})
     diff_counts = dict(Counter(ex.difficulty for ex in exercises))
     return MuscleGroupSummaryOut(
